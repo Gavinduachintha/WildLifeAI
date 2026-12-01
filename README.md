@@ -2,9 +2,19 @@
 
 # WildLife AI
 
-</div>
-<img width="1984" height="793" alt="ChatGPT Image Sep 19, 2026, 12_58_54 AM" src="https://github.com/user-attachments/assets/236941c9-658f-4fe7-94a1-399204e31724" />
+<p><strong>Edge monitoring for remote environments</strong></p>
 
+<p>
+  <img src="https://img.shields.io/badge/Python-3-blue?logo=python&logoColor=white" alt="Python 3">
+  <img src="https://img.shields.io/badge/Edge%20AI-YOLOv8-green" alt="Edge AI with YOLOv8">
+  <img src="https://img.shields.io/badge/Communication-LoRa-purple" alt="LoRa communication">
+</p>
+
+<p><em>Local detection · GPS location · Long-range alerts</em></p>
+
+</div>
+
+---
 
 ## Introduction
 
