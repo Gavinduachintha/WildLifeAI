@@ -1,5 +1,7 @@
 <div align="center">
 
+![WildLife AI banner: Monitor, Detect, Protect](Assets/Banner.png)
+
 # WildLife AI
 
 <p><strong>Edge monitoring for remote environments</strong></p>
