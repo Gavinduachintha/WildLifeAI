@@ -1,284 +1,217 @@
- <div align="center">
+<div align="center">
 
-# 🐾 WildLifeAI
-
-### Edge-AI Powered Monitoring with GPS and LoRa Communication
-
-An experimental Raspberry Pi-based edge-AI system for real-time human detection and remote alerting using computer vision, GPS positioning, and LoRa communication.
-
-![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)
-![Platform](https://img.shields.io/badge/Platform-Raspberry%20Pi-C51A4A?logo=raspberrypi&logoColor=white)
-![Vision](https://img.shields.io/badge/Computer%20Vision-YOLOv8-8A2BE2)
-![Inference](https://img.shields.io/badge/Inference-NCNN-00A98F)
-![Communication](https://img.shields.io/badge/Communication-LoRa-orange)
-![Status](https://img.shields.io/badge/Project-Prototype-orange)
+# WildLife AI
 
 </div>
+<img width="1984" height="793" alt="ChatGPT Image Sep 19, 2026, 12_58_54 AM" src="https://github.com/user-attachments/assets/236941c9-658f-4fe7-94a1-399204e31724" />
 
----
 
-## 🌿 Overview
+## Introduction
 
-WildLifeAI is an experimental edge-AI monitoring system built around the Raspberry Pi 5. It combines real-time computer vision, GPS positioning, and long-range LoRa communication to demonstrate remote monitoring without depending on conventional internet connectivity.
+WildLife AI is a prototype edge-computing system for monitoring remote forest environments. It uses computer vision on a Raspberry Pi 5 to identify objects or activities of interest, obtains the monitoring node's geographic position through a GPS module, and transmits a compact alert over a LoRa link.
 
-The system uses a Raspberry Pi Camera to capture images, a YOLOv8n object detection model to identify people, a GPS receiver to obtain geographical coordinates, and an SX1278 LoRa module to transmit detection alerts to a remote receiver.
+The receiving station is based on a Raspberry Pi Pico 2. It receives the alert and presents the detected object, confidence value, geographic coordinates, and communication status on an IPS display. Detection is performed locally so that the system does not require continuous internet access or transmission of camera footage to a cloud service.
 
-By performing inference locally, WildLifeAI aims to provide a lightweight monitoring solution for remote environments where network connectivity is limited or unavailable.
+## Project Objectives
 
-**Current detection capability:** The system uses the COCO-pretrained YOLOv8n model and currently focuses on detecting the `person` class. Wildlife-species classification and dedicated threat recognition are not yet implemented.
+The system is intended to:
 
-## ✨ Features
+- detect selected objects in camera frames;
+- associate detections with GPS coordinates;
+- transmit detection data over a long-range, low-bandwidth radio link; and
+- present received alerts at a separate monitoring station.
 
-- **Edge AI Inference:** Runs YOLOv8n locally on the Raspberry Pi.
-- **NCNN Optimization:** Supports an exported NCNN model for lightweight inference on ARM-based hardware.
-- **Real-time Detection:** Identifies people and generates bounding-box annotations.
-- **GPS Positioning:** Reads geographical coordinates from an NMEA-compatible GPS receiver.
-- **LoRa Communication:** Transmits detection alerts through an SX1278 LoRa radio.
-- **Offline Operation:** Core detection and alert transmission do not require an internet connection.
-- **Camera Integration:** Uses Raspberry Pi Camera Module with Picamera2 and OpenCV.
-- **Modular Testing:** Includes individual scripts for camera, detection, and GPS testing.
+The project is intended for research and prototyping. It must not be treated as a certified safety, security, or emergency-response system.
 
-## 🧠 AI and Inference
+## System Architecture
 
-WildLifeAI uses the Ultralytics YOLOv8n model for object detection.
+The system consists of two nodes.
 
-Two inference approaches have been explored:
+The following diagram illustrates the connection between the remote monitoring node and the receiving station.
 
-| Component | Technology |
-|---|---|
-| Detection model | YOLOv8n |
-| Original model format | PyTorch (`.pt`) |
-| Optimized deployment format | NCNN |
-| Inference framework | Ultralytics |
-| Image processing | OpenCV |
+![WildLife AI system architecture](Assets/system_architecture.png)
 
-### NCNN Deployment
+_Figure 1. System architecture of the WildLife AI monitoring and receiving nodes._
 
-The YOLOv8n model was exported to NCNN format to improve inference efficiency on the Raspberry Pi 5.
+### Remote Monitoring Node
 
-The exported model consists of:
+The remote node uses the following components:
 
-- `model.ncnn.bin` – Model weights.
-- `model.ncnn.param` – Network architecture and parameters.
-- `metadata.yaml` – Model metadata.
+- Raspberry Pi 5 (2 GB) for application execution and AI inference;
+- Raspberry Pi Camera 3 NoIR for image acquisition;
+- an object-detection model, currently represented by `yolov8n.pt`;
+- NEO-6M GPS module for position acquisition; and
+- SX1278 LoRa module for alert transmission.
 
-### Performance Benchmark
+The remote node captures images, performs inference, reads the GPS position when required, creates a detection message, and transmits the message through LoRa.
 
-An initial local-video inference benchmark on the Raspberry Pi 5 (2 GB) produced the following results:
+### Receiving Node
 
-| Configuration | Approximate FPS |
-|---|---:|
-| YOLOv8n PyTorch | 3 FPS |
-| YOLOv8n NCNN | 20 FPS |
+The receiving node uses the following components:
 
-The NCNN benchmark used a 320 × 320 inference input.
+- Raspberry Pi Pico 2;
+- SX1278 LoRa module; and
+- 135 x 240 colour IPS display.
 
-These are preliminary measurements rather than controlled benchmarks. Actual performance depends on input resolution, CPU temperature, workload, and processing overhead.
+The receiving node obtains LoRa packets, processes the received fields, and updates the display with the available detection and status information.
 
-## 🔌 Hardware Requirements
+## Detection and Communication Workflow
 
-| Component | Description |
-|---|---|
-| Main processor | Raspberry Pi 5 (2 GB RAM) |
-| Camera | Raspberry Pi Camera Module 3 NoIR Wide |
-| AI model | YOLOv8n |
-| Radio module | SX1278 LoRa |
-| GPS receiver | NEO-6M GPS module |
-| Communication | LoRa over SPI |
-| Power | Battery-based power system |
+The expected operational sequence is:
 
-Additional hardware:
-- Compatible antennas for LoRa communication.
-- GPS antenna.
-- Appropriate power regulation.
-- Enclosure and mounting hardware for field deployment.
+1. The camera provides an image frame.
+2. The Raspberry Pi 5 processes the frame and runs object detection.
+3. If an object of interest is identified, the application obtains the current GPS position.
+4. The application creates a detection message containing the object type, confidence value, latitude, longitude, and alert status.
+5. The SX1278 transmitter sends the message over the LoRa link.
+6. The Raspberry Pi Pico 2 receives and processes the message.
+7. The receiving station displays the received information.
 
-## 🧰 Software Stack
+An example message is:
 
-| Area | Technology |
-|---|---|
-| Operating system | Raspberry Pi OS 64-bit |
-| Programming language | Python |
-| Object detection | Ultralytics YOLOv8 |
-| Inference optimization | NCNN |
-| Image processing | OpenCV |
-| Camera interface | Picamera2 |
-| GPS communication | PySerial, pynmea2 |
-| LoRa communication | SX1278 |
-| SPI interface | spidev |
-| GPIO interface | lgpio |
-
-## 🚀 Installation and Setup
-
-### 1. Install Raspberry Pi OS packages
-
-```bash
-sudo apt update
-
-sudo apt install -y \
-python3-full \
-python3-venv \
-python3-picamera2 \
-python3-libcamera \
-python3-lgpio \
-python3-spidev \
-unzip
+```text
+OBJECT=HUMAN
+CONF=0.91
+LAT=XX.XXXX
+LON=XX.XXXX
+STATUS=ALERT
 ```
 
-### 2. Clone the repository
+The exact message format and radio settings are defined by the implementation in the source files and receiver firmware.
+
+## Hardware Requirements
+
+| Component                  | Purpose                                      |
+| -------------------------- | -------------------------------------------- |
+| Raspberry Pi 5             | Edge processing and application execution    |
+| Raspberry Pi Camera 3 NoIR | Image acquisition                            |
+| SX1278 LoRa modules        | Wireless communication between the two nodes |
+| NEO-6M GPS module          | Geographic position acquisition              |
+| Raspberry Pi Pico 2        | Receiving station controller                 |
+| 135 x 240 IPS display      | Alert and status presentation                |
+
+The camera must be connected to the Raspberry Pi 5 through the CSI interface. The GPS module must be connected to the UART interface configured by the application. The LoRa modules must use compatible frequency, spreading factor, bandwidth, coding rate, sync word, and other radio parameters.
+
+## Software Requirements
+
+The project contains Python programs for the Raspberry Pi and an Arduino-compatible receiver program for the Raspberry Pi Pico 2. Python dependencies are listed in `requirements.txt`.
+
+The following software is required for the Raspberry Pi implementation:
+
+- Python 3;
+- the packages listed in `requirements.txt`;
+- Raspberry Pi camera support, including `rpicam-hello`; and
+- access to the connected camera, GPS, and LoRa hardware.
+
+The receiver requires the libraries and board configuration appropriate for the selected Raspberry Pi Pico 2 display and LoRa hardware.
+
+## Installation
+
+Clone the repository and enter its directory:
 
 ```bash
-git clone https://github.com/Gavinduachintha/WildLifeAI.git
-
-cd WildLifeAI
+git clone https://github.com/Gavinduachintha/WildLife-AI.git
+cd WildLife-AI
 ```
 
-### 3. Create a virtual environment
-
-Use `--system-site-packages` to access the Raspberry Pi OS camera and hardware libraries.
+Create and activate a Python virtual environment:
 
 ```bash
-python3 -m venv --system-site-packages .venv
-
+python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-### 4. Install Python dependencies
+Install the Python dependencies:
 
 ```bash
-python -m pip install --upgrade pip
-
-python -m pip install -r requirements.txt
-
-python -m pip install ultralytics ncnn
+pip install -r requirements.txt
 ```
 
-Install a compatible OpenCV package if it is not already included in the dependencies.
+On Windows, activate the virtual environment with:
 
-**Note:** PyTorch may still be installed as an Ultralytics dependency, even when using NCNN for inference. The NCNN runtime handles the exported model's inference.
+```powershell
+.venv\Scripts\Activate.ps1
+```
 
-### 5. Configure the NCNN model
+The hardware-dependent portions of the project are intended to run on the configured Raspberry Pi system. The virtual environment alone does not provide access to the camera, GPS, or LoRa hardware.
 
-Place the exported NCNN model directory inside the project:
+## Hardware Verification
+
+Verify that the Raspberry Pi camera is available before starting the application:
+
+```bash
+rpicam-hello
+```
+
+Verify that the GPS module is connected to the configured UART interface and that it provides serial position data. Verify that both LoRa modules use matching radio settings and that the antenna and power configuration are suitable for the deployment.
+
+## Running the Application
+
+Start the main application on the Raspberry Pi 5 with:
+
+```bash
+python main.py
+```
+
+The application initializes the camera, GPS, LoRa interface, and detection model before entering the detection loop. The appropriate receiver firmware must be loaded onto the Raspberry Pi Pico 2 for alerts to be displayed.
+
+## Repository Structure
+
+The current repository contains:
 
 ```text
 WildLifeAI/
-│
-├── yolov8n_ncnn_model/
-│   ├── model.ncnn.bin
-│   ├── model.ncnn.param
-│   └── metadata.yaml
-│
-└── ...
+├── Assets/
+│   └── system_architecture.png
+├── PCB Project/
+│   ├── LoRa Tracker.kicad_pcb
+│   ├── LoRa Tracker.kicad_pro
+│   └── LoRa Tracker.kicad_sch
+├── Receiver/
+│   └── lora_rx_final_working_with_display.ino
+├── cam2.py
+├── cam3.py
+├── camera1.py
+├── detect.py
+├── detect1.py
+├── Final.py
+├── gpsTest.py
+├── main.py
+├── requirements.txt
+├── yolov8n.pt
+└── README.md
 ```
 
-If you downloaded the model as a ZIP archive:
+Some Python files are experimental or provide separate hardware tests. `main.py` is the documented application entry point. The receiver firmware is located in `Receiver/`, and the KiCad design files are located in `PCB Project/`.
 
-```bash
-unzip yolov8n_ncnn_model.zip
-```
+## Communication Range
 
-Load the NCNN model in Python using:
+The project uses a target communication range of approximately 5 to 10 km. This is not a guaranteed operating distance. Actual performance depends on antenna configuration, terrain, vegetation, obstacles, transmit power, frequency, spreading factor, bandwidth, coding rate, and receiver sensitivity.
 
-```python
-from ultralytics import YOLO
+## Limitations
 
-model = YOLO("yolov8n_ncnn_model")
-```
+Detection performance depends on the model, training data, lighting, camera position, object distance and size, occlusion, and environmental conditions. The system may produce false positives or false negatives.
 
-For NCNN-based deployment, the application's detection scripts must load this exported model directory instead of `yolov8n.pt`.
+LoRa is a low-bandwidth communication method and is appropriate for compact detection messages rather than continuous video. Communication reliability and range must be tested under the conditions of the intended deployment.
 
-## ▶️ Running the Application
+The project is a prototype. Hardware compatibility, electrical safety, radio compliance, data protection, and operational reliability must be evaluated before any field deployment.
 
-With the virtual environment activated and the hardware configured:
+## Author
 
-```bash
-python Main.py
-```
+Gavindu Achintha
 
-The individual scripts can be executed for component testing:
+## Contact
 
-```bash
-python detect1.py   # Camera and YOLO detection
-python detect2.py   # Detection with LoRa alerts
-python gps_test.py  # GPS serial/NMEA testing
-python camera1.py   # Camera preview
-```
+For project-related questions or contributions, contact the author through [GitHub](https://github.com/Gavinduachintha).
 
-The scripts currently use the hardware and model configurations implemented in their respective source files. Ensure the NCNN model is selected in the application scripts before expecting NCNN performance.
+## License
 
-## 📁 Project Structure
-
-| File / Directory | Description |
-|---|---|
-| `Main.py` | Main application integrating detection, GPS, and LoRa |
-| `detect1.py` | Camera-based object detection |
-| `detect2.py` | Object detection with LoRa alert functionality |
-| `camera1.py` | Camera preview |
-| `cam2.py`, `cam3.py` | Camera and detection experiments |
-| `gps_test.py` | GPS receiver testing |
-| `yolov8n.pt` | Original YOLOv8n model |
-| `yolov8n_ncnn_model/` | Exported NCNN model |
-| `requirements.txt` | Python dependencies |
-
-## 📡 Communication Architecture
-
-The system uses LoRa communication to transmit detection alerts from the remote monitoring unit to a receiver.
-
-The intended communication flow is:
-
-```text
-Raspberry Pi Camera
-        |
-        v
-  Image Acquisition
-        |
-        v
-   YOLOv8n / NCNN
-        |
-        v
-   Person Detection
-        |
-        +-------- GPS Receiver
-        |               |
-        |               v
-        |         GPS Coordinates
-        |               |
-        +-------+-------+
-                |
-                v
-        Detection Alert
-                |
-                v
-          SX1278 LoRa
-                |
-                v
-         Remote Receiver
-```
-
-The alerting system is designed to communicate detection events and geographical information without relying on an internet connection.
-
-## ⚠️ Current Limitations
-
-- Detection currently focuses on the COCO `person` class.
-- Wildlife-species classification has not yet been implemented.
-- The NCNN performance benchmark is separate from the complete hardware application.
-- Live GPS coordinates must be used in the outgoing LoRa message; hard-coded coordinates in the main application must be replaced.
-- The system requires a valid GPS fix for reliable geographical positioning.
-- Detection accuracy and performance need further validation under outdoor lighting and environmental conditions.
-- The current application uses an OpenCV display and is not configured for fully headless operation.
-- The prototype is not yet a waterproof, production-ready outdoor monitoring device.
-
-## 🎯 Project Objective
-
-WildLifeAI explores the use of edge computing, computer vision, and long-range wireless communication for remote environmental monitoring.
-
-The project demonstrates how AI inference can be performed locally on resource-constrained hardware and how detection events can be communicated over LoRa without conventional network infrastructure.
+The project license has not been specified in the current repository.
 
 ---
 
-<div align="center">
-
-**Built with Python, Raspberry Pi, Edge AI, and LoRa.**
-
-</div>
+<p align="center">
+	<strong>WildLife AI</strong><br>
+	Edge monitoring for remote environments<br>
+	<a href="https://github.com/Gavinduachintha">Gavindu Achintha on GitHub</a>
+</p>
